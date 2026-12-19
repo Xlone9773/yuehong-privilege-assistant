@@ -43,6 +43,9 @@ jobs:
             "cmake;3.22.1" \
             "ndk;29.0.13113456"
 
+      - name: Select the pinned Android NDK
+        run: echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.13113456" >> "$GITHUB_ENV"
+
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
         with:
