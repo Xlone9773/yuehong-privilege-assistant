@@ -156,16 +156,16 @@ android {
         targetCompatibility JavaVersion.VERSION_21
     }
 
-    kotlin {
-        jvmToolchain(21)
-    }
-
     packaging {
         jniLibs {
             useLegacyPackaging true
             excludes += 'lib/*/libandroidx.graphics.path.so'
         }
     }
+}
+
+kotlin {
+    jvmToolchain(21)
 }
 
 def generateBuildInfo = tasks.register('generateBuildInfo') {
