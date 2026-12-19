@@ -64,6 +64,10 @@ def resolveNdkDir = {
     throw new GradleException('NDK not found; set ANDROID_NDK_HOME or ndk.dir in local.properties')
 }
 
+def isWindowsHost = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')
+def executableSuffix = isWindowsHost ? '.exe' : ''
+def clangWrapperSuffix = isWindowsHost ? '.cmd' : ''
+
 def ndkBinDir = {
     def osName = System.getProperty('os.name').toLowerCase(Locale.ROOT)
     def prebuilt = osName.contains('windows') ? 'windows-x86_64' :
@@ -72,8 +76,7 @@ def ndkBinDir = {
 }
 
 def resolveCargoExecutable = {
-    def executableName = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows') ?
-            'cargo.exe' : 'cargo'
+    def executableName = isWindowsHost ? 'cargo.exe' : 'cargo'
     def cargoOnPath = (System.getenv('PATH') ?: '').split(java.util.regex.Pattern.quote(File.pathSeparator))
             .collect { new File(it, executableName) }
             .find { it.isFile() }
@@ -122,7 +125,7 @@ android {
     defaultConfig {
         // This module is embedded in the assistant, whose app-wide minimum is Android 10.
         minSdk 29
-        buildConfigField 'String', 'VERSION_NAME', "\"${appVersionName}\""
+        buildConfigField 'String', 'VERSION_NAME', "\"\${appVersionName}\""
         buildConfigField 'int', 'VERSION_CODE', appVersionCode.toString()
         consumerProguardFiles 'proguard-rules.pro'
     }
@@ -153,16 +156,16 @@ android {
         targetCompatibility JavaVersion.VERSION_21
     }
 
+    kotlin {
+        jvmToolchain(21)
+    }
+
     packaging {
         jniLibs {
             useLegacyPackaging true
             excludes += 'lib/*/libandroidx.graphics.path.so'
         }
     }
-}
-
-kotlin {
-    jvmToolchain(21)
 }
 
 def generateBuildInfo = tasks.register('generateBuildInfo') {
@@ -180,7 +183,7 @@ def generateBuildInfo = tasks.register('generateBuildInfo') {
 /** Generated per build; shown only by debug builds. */
 object BuildInfo {
     const val BUILD_TIME_EPOCH_MILLIS: Long = ${timeMillis}L
-    const val BUILD_TIME_LABEL: String = \"${label}\"
+    const val BUILD_TIME_LABEL: String = "${label}"
 }
 """
     }
@@ -203,7 +206,7 @@ tasks.named('preBuild').configure {
 tasks.register('buildGhostlockNative') {
     description = 'Build the upstream GhostLock native executable with the Android NDK.'
     def ndk = resolveNdkDir()
-    def compiler = new File(ndkBinDir(), 'clang++.exe')
+    def compiler = new File(ndkBinDir(), "clang++${executableSuffix}")
     def output = new File(nativeBuildDir, 'ghostlock')
     def objectDir = new File(nativeBuildDir, 'obj')
     def targetConfigDefine = '-DTARGET_CONFIG_H=' + '\\' + '"kernel/target.h' + '\\' + '"'
@@ -264,7 +267,7 @@ tasks.register('prepareGhostlockJniLibs', Copy) {
     into generatedArm64JniLibs
     rename { 'libghostlock.so' }
     doLast {
-        def strip = new File(ndkBinDir(), 'llvm-strip.exe')
+        def strip = new File(ndkBinDir(), "llvm-strip${executableSuffix}")
         def code = new ProcessBuilder(strip.absolutePath, '--strip-all', packagedBinary.absolutePath)
                 .inheritIO().start().waitFor()
         if (code != 0) throw new GradleException("llvm-strip failed with ${code}")
@@ -274,8 +277,8 @@ tasks.register('prepareGhostlockJniLibs', Copy) {
 tasks.register('buildGhostlockExtract', Exec) {
     description = 'Build the upstream Rust OTA/image extractor.'
     def ndkBin = ndkBinDir()
-    def clang = new File(ndkBin, 'aarch64-linux-android34-clang.cmd').absolutePath
-    def ar = new File(ndkBin, 'llvm-ar.exe').absolutePath
+    def clang = new File(ndkBin, "aarch64-linux-android34-clang${clangWrapperSuffix}").absolutePath
+    def ar = new File(ndkBin, "llvm-ar${executableSuffix}").absolutePath
     def cargoCommand = [resolveCargoExecutable()]
     if (useOndk()) cargoCommand << '+ondk'
     cargoCommand.addAll(['build', '--release', '--target', 'aarch64-linux-android'])
