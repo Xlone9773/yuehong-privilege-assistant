@@ -209,7 +209,7 @@ tasks.register('buildGhostlockNative') {
     def compiler = new File(ndkBinDir(), "clang++${executableSuffix}")
     def output = new File(nativeBuildDir, 'ghostlock')
     def objectDir = new File(nativeBuildDir, 'obj')
-    def targetConfigDefine = '-DTARGET_CONFIG_H=' + '\\' + '"kernel/target.h' + '\\' + '"'
+    def targetConfigDefine = '-DTARGET_CONFIG_H="kernel/target.h"'
     def compileFlags = [
             '-O2', '-flto', '-Wall', '-Wextra', '-Wconversion', '-Wsign-conversion',
             '-Wno-unused-parameter', '-Wno-sign-compare', '-Wno-unused-function',
