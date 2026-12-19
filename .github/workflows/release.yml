@@ -77,7 +77,7 @@ jobs:
           } > keystore.properties
 
       - name: Build optimized Release APK
-        run: ./gradlew --no-daemon --stacktrace :manager:assembleRelease
+        run: bash ./gradlew --no-daemon --stacktrace :manager:assembleRelease
 
       - name: Upload Release APK and R8 mapping
         uses: actions/upload-artifact@v4
